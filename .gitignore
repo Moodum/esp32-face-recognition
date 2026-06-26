@@ -1,0 +1,8 @@
+.env
+backend-php/storage/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+~/.insightface/
+models/

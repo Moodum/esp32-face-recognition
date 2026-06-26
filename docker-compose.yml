@@ -1,0 +1,53 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS:-rootpass}
+      MYSQL_DATABASE: ${DB_NAME:-face_db}
+      MYSQL_USER: ${DB_USER:-face}
+      MYSQL_PASSWORD: ${DB_PASS:-face}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend-php/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASS:-rootpass}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  face-service:
+    build: ./face-service
+    restart: unless-stopped
+    environment:
+      INSIGHTFACE_MODEL: ${INSIGHTFACE_MODEL:-buffalo_l}
+    ports:
+      - "${FACE_PORT:-8000}:8000"
+
+  backend-php:
+    build: ./backend-php
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      face-service:
+        condition: service_started
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-face_db}
+      DB_USER: ${DB_USER:-face}
+      DB_PASS: ${DB_PASS:-face}
+      FACE_SERVICE_URL: http://face-service:8000
+      MATCH_THRESHOLD: ${MATCH_THRESHOLD:-0.45}
+      STORAGE_DIR: /var/www/html/storage
+    volumes:
+      - php_storage:/var/www/html/storage
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+volumes:
+  mysql_data:
+  php_storage:

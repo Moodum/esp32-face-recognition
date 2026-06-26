@@ -1,0 +1,13 @@
+RewriteEngine On
+
+# Allow larger image uploads from the admin UI / ESP32-CAM.
+php_value upload_max_filesize 12M
+php_value post_max_size 12M
+
+# Serve existing static files (app.js, ui.html, etc.) directly.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Route everything else through the front controller.
+RewriteRule ^ index.php [L]
